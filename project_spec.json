@@ -1,0 +1,48 @@
+{
+  "project_name": "vision-sentry",
+  "version": "0.1.0",
+  "description": "A 100% private, local edge-AI daemon that processes RTSP camera feeds or desktop display buffers using a cascaded inference pipeline (YOLOv8/Florence-2 ONNX -> Qwen2.5-VL/Llama-Vision) to trigger real-time local automation and security hooks.",
+  "tech_stack": {
+    "language": "Python 3.11+",
+    "computer_vision": "OpenCV (cv2), PyAV",
+    "edge_inference": "ONNX Runtime (CUDA / ROCm / CoreML execution providers)",
+    "multimodal_vlm": "Ollama API / llama.cpp (`qwen2.5-vl:7b` / `llama3.2-vision`)",
+    "cli_tui_framework": "Rich / Textual / Typer",
+    "security_cryptography": "cryptography (Fernet / AES-256 GCM for encrypted video logs)",
+    "system_hooks": "subprocess, loginctl, desktop-notifier"
+  },
+  "architecture": {
+    "processing_pipeline": {
+      "stage_1_gatekeeper": "Lightweight ONNX object detection (5-15 FPS, low power/VRAM)",
+      "stage_2_reasoner": "Multimodal VLM via local Ollama API (triggered on event keyframe)",
+      "stage_3_actuator": "OS-level security execution (lock session, fire alerts, encrypt video ring-buffer)"
+    },
+    "core_components": [
+      "stream_grabber",
+      "gatekeeper_onnx",
+      "vlm_reasoner",
+      "action_actuator",
+      "ring_buffer_recorder",
+      "tui_dashboard"
+    ]
+  },
+  "file_structure": [
+    "pyproject.toml",
+    "vision_sentry/__init__.py",
+    "vision_sentry/main.py",
+    "vision_sentry/ingest/stream.py",
+    "vision_sentry/ingest/ring_buffer.py",
+    "vision_sentry/detector/onnx_gatekeeper.py",
+    "vision_sentry/vlm/reasoner.py",
+    "vision_sentry/actions/actuator.py",
+    "vision_sentry/actions/encryptor.py",
+    "vision_sentry/ui/dashboard.py",
+    "models/yolov8n.onnx",
+    "prompts/security_eval.tmpl",
+    "PRD.md",
+    "ARCHITECTURE.md",
+    "RULES.md",
+    "PHASES.md",
+    "MEMORY.md"
+  ]
+}

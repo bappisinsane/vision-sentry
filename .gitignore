@@ -1,0 +1,27 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+build/
+dist/
+
+# Tool caches
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Models (setup-time fetch, never committed)
+models/*.onnx
+models/*.onnx.tmp
+models/*.onnx.sha256
+
+# Event clips and keys
+events/
+*.enc
+*.key
+
+# Local config with secrets
+vision_sentry.local.toml
