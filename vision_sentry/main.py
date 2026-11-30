@@ -241,7 +241,8 @@ def service_install(
     import os
     import subprocess
 
-    if os.geteuid() != 0:
+    geteuid = getattr(os, "geteuid", None)  # absent on Windows
+    if geteuid is None or geteuid() != 0:
         console.print("[yellow]root required[/yellow] — install the unit manually:")
         console.print(f"  sudo cp {DEFAULT_UNIT.name} {output}")
         console.print("  sudo systemctl daemon-reload")

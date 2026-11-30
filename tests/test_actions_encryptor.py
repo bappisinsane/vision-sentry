@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import stat
+import sys
 from pathlib import Path
 
 import pytest
@@ -54,6 +55,10 @@ def test_key_from_env_invalid_base64(monkeypatch: pytest.MonkeyPatch) -> None:
         Encryptor()
 
 
+@pytest.mark.skipif(
+    not sys.platform.startswith("linux"),
+    reason="POSIX file modes (0600) are not enforced outside Linux",
+)
 def test_key_file_generated_with_0600(tmp_path: Path) -> None:
     key_file = tmp_path / "events" / "encryption.key"
     enc = Encryptor(key_file=key_file)

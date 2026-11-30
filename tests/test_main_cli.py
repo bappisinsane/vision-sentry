@@ -4,8 +4,10 @@ error paths must raise `typer.Exit(1)`. These tests pin that contract."""
 
 from __future__ import annotations
 
+import sys
 from pathlib import Path
 
+import pytest
 from typer.testing import CliRunner
 
 from vision_sentry.main import app
@@ -24,6 +26,10 @@ def test_doctor_missing_model_exits_1() -> None:
     assert result.exit_code == 1
 
 
+@pytest.mark.skipif(
+    not sys.platform.startswith("linux"),
+    reason="doctor reports the linux-platform check as a hard FAIL elsewhere, so it exits 1 by design",
+)
 def test_doctor_ok_exits_0() -> None:
     model = Path("models/yolov8n.onnx")
     if not model.exists():

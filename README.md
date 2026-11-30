@@ -135,6 +135,10 @@ runs normally with the reasoner dormant.
 .venv/bin/python benchmarks/bench_e2e.py --provider cuda        # full cascade -> encrypted clip
 ```
 
+The suite also runs on Windows (`.venv/Scripts/pytest`): Linux-only tests — the OS
+actuators, `systemd` install path and POSIX `0600` key mode — skip themselves with a
+reason instead of failing, so a cross-platform checkout stays green.
+
 The Phase-5 benches exercise the real GPU path (`onnxruntime-gpu` + nvidia cu12
 runtime packages; set `LD_LIBRARY_PATH` via `benchmarks/_gpu_env.py`, which
 re-execs automatically). Measured on a GTX 1660 Ti (WSL2 CUDA passthrough):

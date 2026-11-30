@@ -23,7 +23,8 @@ def test_render_defaults() -> None:
     assert "After=network-online.target" in unit
     assert "Wants=network-online.target" in unit
     assert (
-        f"ExecStart={_EXE} run --config {DEFAULT_CONFIG} --events-dir {DEFAULT_EVENTS_DIR}" in unit
+        f"ExecStart={_EXE.as_posix()} run --config {DEFAULT_CONFIG.as_posix()}"
+        f" --events-dir {DEFAULT_EVENTS_DIR.as_posix()}" in unit
     )
     assert "User=root" in unit
     assert "Restart=on-failure" in unit
@@ -31,7 +32,7 @@ def test_render_defaults() -> None:
     assert "NoNewPrivileges=true" in unit
     assert "PrivateTmp=true" in unit
     assert "ProtectSystem=full" in unit
-    assert f"ReadWritePaths={DEFAULT_EVENTS_DIR}" in unit
+    assert f"ReadWritePaths={DEFAULT_EVENTS_DIR.as_posix()}" in unit
     assert "WantedBy=multi-user.target" in unit
 
 
@@ -58,7 +59,7 @@ def test_render_custom_spec() -> None:
 def test_render_env_file_prefix_when_absent(tmp_path: Path) -> None:
     missing = tmp_path / "nope.env"
     unit = render_unit(ServiceSpec(executable=_EXE, env_file=missing))
-    assert f"EnvironmentFile=-{missing}" in unit  # "-" tolerates absence
+    assert f"EnvironmentFile=-{missing.as_posix()}" in unit  # "-" tolerates absence
 
 
 def test_generate_writes_file(tmp_path: Path) -> None:

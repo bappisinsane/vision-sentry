@@ -10,6 +10,14 @@ import pytest
 
 from vision_sentry.actions.actuator import ActionResult, Actuator
 
+pytestmark = pytest.mark.skipif(
+    not sys.platform.startswith("linux"),
+    reason=(
+        "actuators drive Linux-only tooling (loginctl, notify-send, xdg-open) and /bin/sh "
+        "scripts; elsewhere every action degrades to a single no-op result"
+    ),
+)
+
 
 def _result(results: list[ActionResult], name: str) -> ActionResult:
     for r in results:

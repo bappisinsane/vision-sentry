@@ -4,6 +4,7 @@ full alert cascade (VLM verdict -> on_alert -> encrypted clip on disk)."""
 from __future__ import annotations
 
 import asyncio
+import sys
 import time
 from pathlib import Path
 
@@ -21,6 +22,14 @@ from vision_sentry.state import Detection, StatusBus
 from vision_sentry.vlm.keyframe import KeyframeExtractor
 from vision_sentry.vlm.ollama import OllamaClient
 from vision_sentry.vlm.reasoner import VisionReasoner
+
+pytestmark = pytest.mark.skipif(
+    not sys.platform.startswith("linux"),
+    reason=(
+        "actuators drive Linux-only tooling (loginctl, notify-send, xdg-open) and /bin/sh "
+        "scripts; elsewhere every action degrades to a single no-op result"
+    ),
+)
 
 _KEY = b"e" * 32
 

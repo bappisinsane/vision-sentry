@@ -39,12 +39,14 @@ def default_executable() -> Path:
 
 def render_unit(spec: ServiceSpec) -> str:
     """Render a systemd unit file. No shell quoting needed: args are embedded
-    verbatim (systemd splits ExecStart on whitespace, like a shell)."""
+    verbatim (systemd splits ExecStart on whitespace, like a shell). Paths are
+    rendered POSIX-style: the unit is consumed by systemd even when it is
+    generated from another platform (e.g. a cross-deploy from Windows)."""
     exe = spec.executable or default_executable()
     args = ["run"]
     if spec.config is not None:
-        args += ["--config", str(spec.config)]
-    args += ["--events-dir", str(spec.events_dir)]
+        args += ["--config", spec.config.as_posix()]
+    args += ["--events-dir", spec.events_dir.as_posix()]
     args += list(spec.extra_args)
 
     unit: list[str] = []
@@ -56,18 +58,18 @@ def render_unit(spec: ServiceSpec) -> str:
     unit.append("[Service]")
     unit.append("Type=simple")
     unit.append(f"User={spec.user}")
-    unit.append(f"ExecStart={exe} {' '.join(args)}")
+    unit.append(f"ExecStart={exe.as_posix()} {' '.join(args)}")
     if spec.env_file is not None:
         prefix = "-" if not spec.env_file.exists() else ""
-        unit.append(f"EnvironmentFile={prefix}{spec.env_file}")
+        unit.append(f"EnvironmentFile={prefix}{spec.env_file.as_posix()}")
     unit.append(f"Restart={spec.restart}")
     unit.append(f"RestartSec={spec.restart_sec}")
     unit.append("NoNewPrivileges=true")
     unit.append("PrivateTmp=true")
     unit.append("ProtectSystem=full")
-    unit.append(f"ReadWritePaths={spec.events_dir}")
+    unit.append(f"ReadWritePaths={spec.events_dir.as_posix()}")
     if spec.working_dir is not None:
-        unit.append(f"WorkingDirectory={spec.working_dir}")
+        unit.append(f"WorkingDirectory={spec.working_dir.as_posix()}")
     unit.append("")
     unit.append("[Install]")
     unit.append("WantedBy=multi-user.target")
