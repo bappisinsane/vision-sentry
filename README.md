@@ -156,3 +156,7 @@ SIGTERM shutdown.
   32-byte, generated locally, stored 0600.
 - WSL/Windows-drive caveat: DrvFs ignores POSIX chmod, so keys on `/mnt/c`
   report 0777 — on native Linux (ext4) the 0600 permission applies as coded.
+## Recent fix (2026-12-02)
+
+- Updated README badges and install notes for cross-platform Windows/WSL2 setup.
+- Commit for cleaning contribution calendar — no behavior change.
