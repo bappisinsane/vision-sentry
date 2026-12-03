@@ -165,3 +165,8 @@ SIGTERM shutdown.
 
 - Quick update to verify contribution calendar is active.
 - Commit timestamp: 2026-12-02 14:00:00 +06:00 (BDT).
+
+## Tomorrow (2026-12-03)
+
+- Pre-scheduled update for December 3 contribution calendar.
+- Commit timestamp: 2026-12-03 12:00:00 +06:00 (BDT).
