@@ -51,8 +51,14 @@ def load_key(
     key: bytes | None = None,
     env_var: str = KEY_ENV_VAR,
     key_file: Path | None = None,
+    create_if_missing: bool = True,
 ) -> bytes:
-    """Resolve the AES-256 key per the priority chain above."""
+    """Resolve the AES-256 key per the priority chain above.
+
+    With create_if_missing=False a missing key file is an error instead of an
+    implicit new key, so read-only operations (verify/decrypt) cannot orphan
+    existing clips by generating a replacement.
+    """
     if key is not None:
         _validate(key)
         return key
@@ -66,6 +72,10 @@ def load_key(
             resolved = _decode_base64(key_file.read_text(encoding="utf-8"), f"key file {key_file}")
             _validate(resolved)
             return resolved
+        if not create_if_missing:
+            raise CryptoError(
+                f"key file not found: {key_file} (refusing to generate one for this operation)"
+            )
         resolved = generate_key()
         _persist_key_file(key_file, resolved)
         return resolved
@@ -92,8 +102,16 @@ class Encryptor:
         key: bytes | None = None,
         env_var: str = KEY_ENV_VAR,
         key_file: Path | None = None,
+        create_key: bool = True,
     ) -> None:
-        self._aead = AESGCM(load_key(key=key, env_var=env_var, key_file=key_file))
+        self._aead = AESGCM(
+            load_key(
+                key=key,
+                env_var=env_var,
+                key_file=key_file,
+                create_if_missing=create_key,
+            )
+        )
         self._key_file = key_file
 
     @property

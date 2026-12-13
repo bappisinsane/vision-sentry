@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "vision-sentry"
-version = "0.1.0"
+version = "0.2.0"
 description = "Headless local multimodal security daemon: RTSP/desktop ingest, cascaded ONNX->VLM detection, encrypted event clips, local actuators."
 readme = "README.md"
 requires-python = ">=3.11"

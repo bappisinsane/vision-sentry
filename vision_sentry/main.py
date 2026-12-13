@@ -23,6 +23,7 @@ from rich.text import Text
 
 from . import __version__
 from .actions.actuator import Actuator
+from .actions.clips import CLIP_SUFFIX, decrypt_clip, describe_clip, iter_clips, verify_clip
 from .actions.encryptor import CryptoError, Encryptor
 from .actions.event import EventDispatcher
 from .config import AppConfig, CliOverrides, load_config
@@ -47,7 +48,12 @@ from .vlm.reasoner import VisionReasoner
 
 app = typer.Typer(help="Headless local multimodal security daemon.", no_args_is_help=True)
 service_app = typer.Typer(help="systemd unit file management", no_args_is_help=True)
+events_app = typer.Typer(
+    help="Encrypted event clip management: list, verify, decrypt.",
+    no_args_is_help=True,
+)
 app.add_typer(service_app, name="service")
+app.add_typer(events_app, name="events")
 console = Console()
 
 _SUMMARY_FIELDS = (
@@ -185,6 +191,104 @@ def doctor(
     console.print(table)
     ok = python_ok and platform_ok and model_ok and bool(available)
     if not ok:  # typer 0.27 never maps int returns to exit codes; use typer.Exit
+        raise typer.Exit(1)
+    return 0
+
+
+def _cli_encryptor(key_file: Path) -> Encryptor:
+    """Build an encryptor for management commands, never generating a key."""
+    try:
+        return Encryptor(key_file=key_file, create_key=False)
+    except CryptoError as exc:
+        console.print(f"[red]error:[/red] {exc}")
+        raise typer.Exit(1) from exc
+
+
+def _human_size(num_bytes: int) -> str:
+    if num_bytes >= 1024 * 1024:
+        return f"{num_bytes / (1024 * 1024):.1f} MB"
+    if num_bytes >= 1024:
+        return f"{num_bytes / 1024:.1f} KiB"
+    return f"{num_bytes} B"
+
+
+@events_app.command("list")
+def events_list(
+    events_dir: Annotated[
+        Path, typer.Option("--events-dir", help="directory holding .mp4.enc clips")
+    ] = Path("events"),
+) -> int:
+    """List encrypted clips with UTC stamp, size and content hash."""
+    try:
+        clips = iter_clips(events_dir)
+    except NotADirectoryError as exc:
+        console.print(f"[red]error:[/red] {exc}")
+        raise typer.Exit(1) from exc
+    if not clips:
+        console.print(f"[yellow]no clips[/yellow] in {events_dir}")
+        return 0
+
+    table = Table(title=f"event clips: {events_dir}", title_justify="left")
+    table.add_column("recorded (UTC)")
+    table.add_column("size", justify="right")
+    table.add_column("sha256")
+    total = 0
+    for clip in clips:
+        info = describe_clip(clip)
+        total += info.size_bytes
+        table.add_row(info.stamp, _human_size(info.size_bytes), f"{info.sha256[:16]}...")
+    console.print(table)
+    console.print(f"{len(clips)} clip(s), {_human_size(total)} total")
+    return 0
+
+
+@events_app.command("verify")
+def events_verify(
+    clips: Annotated[list[Path], typer.Argument(help="clip file(s) to verify")],
+    key_file: Annotated[
+        Path, typer.Option("--key-file", help="encryption key (default: events/encryption.key)")
+    ] = Path("events/encryption.key"),
+) -> int:
+    """Decrypt each clip and confirm the payload is a valid MP4."""
+    encryptor = _cli_encryptor(key_file)
+    failures = 0
+    for clip in clips:
+        try:
+            plain = verify_clip(encryptor, clip)
+        except (OSError, CryptoError) as exc:
+            failures += 1
+            console.print(f"[red]FAIL[/red] {clip}: {exc}")
+            continue
+        console.print(f"[green]ok[/green] {clip}: {_human_size(len(plain))} valid MP4")
+    if failures:
+        raise typer.Exit(1)
+    return 0
+
+
+@events_app.command("decrypt")
+def events_decrypt(
+    clips: Annotated[list[Path], typer.Argument(help="clip file(s) to decrypt")],
+    output_dir: Annotated[
+        Path, typer.Option("--output-dir", "-o", help="directory for the decrypted .mp4 files")
+    ] = Path("."),
+    key_file: Annotated[
+        Path, typer.Option("--key-file", help="encryption key (default: events/encryption.key)")
+    ] = Path("events/encryption.key"),
+    force: Annotated[bool, typer.Option("--force", help="overwrite existing output files")] = False,
+) -> int:
+    """Decrypt clips to MP4 for review; writes nothing else."""
+    encryptor = _cli_encryptor(key_file)
+    failures = 0
+    for clip in clips:
+        out_path = output_dir / (clip.name[: -len(CLIP_SUFFIX)] + ".mp4")
+        try:
+            written = decrypt_clip(encryptor, clip, out_path, force=force)
+        except (OSError, CryptoError) as exc:
+            failures += 1
+            console.print(f"[red]FAIL[/red] {clip}: {exc}")
+            continue
+        console.print(f"[green]wrote[/green] {written} ({_human_size(written.stat().st_size)})")
+    if failures:
         raise typer.Exit(1)
     return 0
 

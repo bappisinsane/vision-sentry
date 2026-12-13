@@ -32,6 +32,7 @@ python3 -m venv .venv
 .venv/bin/vision-sentry run --no-actions ...       # disable Stage-3 action engine
 .venv/bin/vision-sentry run --events-dir /path ... # encrypted clip output dir
 .venv/bin/vision-sentry run --dashboard ...        # live Rich telemetry TUI
+.venv/bin/vision-sentry events list [--events-dir events]  # clips, sizes, hashes
 ```
 
 The dashboard (`--dashboard`) renders a live full-screen view: pipeline stages
@@ -122,6 +123,28 @@ prompt_file = "prompts/security_eval.tmpl"  # optional override
 No Ollama reachable? `doctor` reports the API row as `n/a` and the pipeline
 runs normally with the reasoner dormant.
 
+### Event clip management
+
+Encrypted clips are opaque blobs; the CLI can list them, check them, and
+decrypt them for review without touching the events dir:
+
+```bash
+.venv/bin/vision-sentry events list --events-dir events
+.venv/bin/vision-sentry events verify events/*.mp4.enc --key-file events/encryption.key
+.venv/bin/vision-sentry events decrypt events/*.mp4.enc --output-dir review --force
+```
+
+`list` prints each clip's UTC stamp (from the filename), size and a truncated
+SHA-256 of the encrypted blob, plus a total. `verify` decrypts in memory and
+confirms the payload is an MP4 (`ftyp` brand); it exits 1 on any failure, which
+makes it usable as a watchdog check. `decrypt` writes `<stamp>-<id>.mp4` and
+refuses to overwrite an existing file unless `--force`.
+
+All three use the same key chain as the daemon (`key_file`, then
+`VISION_SENTRY_KEY`), and none of them generates a key: if the key is missing
+the command exits 1 rather than creating a replacement, because a new key would
+make every existing clip unrecoverable.
+
 ## Validate
 
 ```bash
@@ -156,17 +179,11 @@ SIGTERM shutdown.
   32-byte, generated locally, stored 0600.
 - WSL/Windows-drive caveat: DrvFs ignores POSIX chmod, so keys on `/mnt/c`
   report 0777 — on native Linux (ext4) the 0600 permission applies as coded.
-## Recent fix (2026-12-02)
+## Changelog
 
-- Updated README badges and install notes for cross-platform Windows/WSL2 setup.
-- Commit for cleaning contribution calendar — no behavior change.
+### 0.2.0
 
-## Today (2026-12-02)
-
-- Quick update to verify contribution calendar is active.
-- Commit timestamp: 2026-12-02 14:00:00 +06:00 (BDT).
-
-## Tomorrow (2026-12-03)
-
-- Pre-scheduled update for December 3 contribution calendar.
-- Commit timestamp: 2026-12-03 12:00:00 +06:00 (BDT).
+- Added the `events` command group (`list`, `verify`, `decrypt`) for encrypted
+  Stage-3 clips.
+- Management commands use a strict key mode: a missing key file is an error
+  instead of a silently generated replacement key.
